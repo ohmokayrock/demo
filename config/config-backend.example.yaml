@@ -1,0 +1,134 @@
+env: SIT ## UAT
+folder:
+  services:
+    name: 
+      - disbursement
+      - knock
+      - token
+      - accounting
+      - claim
+  journeys:
+    name: 
+      - disbursement
+      - knock
+      - token
+
+all_item:
+  url_get_AS400:
+    sit: https://gisx-internal-0e690e7018c44432.elb.ap-southeast-1.amazonaws.com
+    uat:
+  url_kong:
+    sit: https://auth.muangthai.co.th
+    uat:
+  url:
+    sit: https://gisx-qa.muangthai.co.th
+    uat:
+  services:
+    AS400:
+      get_data_AS400:
+        api:
+          name_api: GET agent code individual
+          prefix: /api/outbound/agent_info/
+    claim:
+      base_path: src/backend/services/claim/api
+      journeys_path: /business-journey
+      get_data_account_detail:
+        api:
+          name_api: GET ACCOUNT DETAIL
+          prefix: /api/v1/api-core-claim-interface/account/payees/query
+        test_case_path: /get-account-detail/testcase
+        folder: /get-account-detail
+      post_claim_calculation:
+        api:
+          name_api: POST CLAIM CALCULATION
+          prefix: /api/claim/calculations/v2/benefit/calculate
+        test_case_path: /post-claim-calculation/testcase
+        folder: /post-claim-calculation
+      post_insert_status_concurrent:
+        api:
+          name_api: POST INSERT STATUS CONCURRENT
+          prefix: /api/claim/batches/v1/jobs/insert-comment-concurrents
+        test_case_path: /easy-care/post-insert-concurrent/testcase
+        folder: /easy-care/post-insert-concurrent
+    knock:
+      base_path: src/backend/services/knock/api
+      journeys_path: /business-journey
+      get_data_individual:
+        api:
+          name_api: GET DATA INDIVIDUAL
+          prefix: /api/knock/v1/core-interface/agent/
+        test_case_path: /get-data-individual/testcase
+        folder: /get-data-individual
+      create_transaction_bank:
+        api:
+          name_api: POST TRANSACTION BANK
+          prefix: /api/knock/client/disbursement
+        test_case_path: /post-create-transaction/testcase
+        folder: /post-create-transaction
+      create_transaction_cheque:
+        api:
+          name_api: POST TRANSACTION CHEQUE
+          prefix: /api/v1/disbursement/batches/v1/inbound/disbursements
+        test_case_path: /post-create-transaction-cheque/testcase
+        folder: /post-create-transaction-cheque
+      create_transcode_invoice:
+        api:
+          name_api: POST Create TransCode Invoice
+          prefix: /api/knock/v1/trans-code/transactions
+        test_case_path: /post-create-transaction-invoice/testcase
+        folder: /post-create-transaction-invoice
+      create_transcode_cashier:
+        api:
+          name_api: POST Create TransCode Cashier
+          prefix: /api/accounting/accounting-client/v1/test/trans-code/cashier/3
+        test_case_path: /post-create-transaction-cashier/testcase
+        folder: /post-create-transaction-cashier
+    disbursement:
+      base_path: src/backend/services/disbursement/api
+      journeys_path: /business-journey
+      post_work_flow_approve:
+        api:
+          name_api: POST DISBURSE BATCHES PAYMENT
+          prefix: /api/v1/disbursement/batches/payment/
+        test_case_path: /post-work-flow-approve/testcase
+        folder: /post-work-flow-approve
+    token:
+      base_path: src/backend/services/token/api
+      journeys_path: /business-journey
+      post_token:
+        api:
+          name_api: POST GEN TOKEN
+          prefix: /realms/gisx-qa/protocol/openid-connect/token
+        test_case_path: /post-token/testcase
+        folder: /post-token
+    accounting:
+      base_path: src/backend/services/accounting/api
+      journeys_path: /business-journey
+      create_billing:
+        api:
+          name_api: CREATE BILLING
+          prefix: /api/accounting/accounting-client/v1/test/invoice_billing/create_billing
+        test_case_path: /create-billing/testcase
+        folder: /create-billing
+      get_success_event:
+        api:
+          name_api: GET SUCCESS EVENT
+          prefix: /api/accounting/consumer/v1/success-events/
+        test_case_path: /get-event-success/testcase
+        folder: /get-event-success
+      get_failed_event:
+        api:
+          name_api: GET SUCCESS EVENT
+          prefix: /api/accounting/consumer/v1/fail-events/
+        test_case_path: /get-event-failed/testcase
+        folder: /get-event-failed
+        
+postgres:
+  flag: true
+  database:
+    - name: QA-DB
+      host: gisx-qa.proxy-cauczbu08pxq.ap-southeast-1.rds.amazonaws.com
+      port: xxxx
+      user: xxxx
+      password: xxxxxxxxxxx
+      database: gisx
