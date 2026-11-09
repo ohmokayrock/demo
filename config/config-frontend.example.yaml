@@ -1,0 +1,70 @@
+env: SIT ## UAT
+web:
+  url:
+    sit: https://gisx-qa.muangthai.co.th/
+    uat:
+  tester:
+    user: mtl807220
+    fullName: วิทยากร ถาวรสถิตย์
+    username: mtl807220
+    password: xxxxxxxxxxxxxxx
+  # Login credentials per role (ur-role suite + super-admin + claim). TS reads
+  # web.roles.<CODE>; env vars (e.g. GISX_SUPER_ADMIN_USERNAME) still override.
+  roles:
+    GCM_MANAGER: { username: dis001, password: xxxxxxxxx }
+    GCM_STAFF_1: { username: dis002, password: xxxxxxxxx }
+    GPM_MANAGER: { username: dis003, password: xxxxxxxxx }
+    GPM_STAFF_1: { username: dis004, password: xxxxxxxxx }
+    GER_MANAGER: { username: dis005, password: xxxxxxxxx }
+    GER_STAFF_1: { username: dis006, password: xxxxxxxxx }
+    GOV_MANAGER: { username: dis007, password: xxxxxxxxx }
+    GOV_STAFF_1: { username: dis008, password: xxxxxxxxx }
+    GME_MANAGER: { username: dis009, password: xxxxxxxxx }
+    GME_STAFF_1: { username: dis010, password: xxxxxxxxx }
+    GME_STAFF_2: { username: dis011, password: xxxxxxxxx }
+    GSV_MANAGER: { username: dis012, password: xxxxxxxxx }
+    GSV_STAFF_1: { username: dis013, password: xxxxxxxxx }
+    GSR_MANAGER: { username: dis014, password: xxxxxxxxx }
+    GSR_STAFF_1: { username: dis015, password: xxxxxxxxx }
+    PAYMENT_APPROVER: { username: mtb731047, password: xxxxxxxxx }
+    NO_ACCESS: { username: test.disbursement.no-access, password: xxxxxxxxx }
+    SUPER_ADMIN: { username: mtb731047, password: xxxxxxxxx }
+    CLAIM_APPROVER: { username: mtb731047, password: xxxxxxxxx }
+  keycloak:
+    clientId: gisx-authen
+    clientSecret: xxxxxxxxx
+  claim:
+    tokenUrl: https://auth.muangthai.co.th/realms/gisx-qa/protocol/openid-connect/token
+    inboundPath: /api/disbursement/batches/v1/inbound/disbursements
+    inboundUserName: mtb731047
+
+folder:
+  services:
+    name: 
+      - disbursement
+      - knock
+      - test-login
+      - claim
+  journeys:
+    name: 
+      - journeyA
+      - journeyB
+      - login
+      - logout
+
+services:
+  disbursement:
+    path: src/frontend/services/disbursement
+    prepare_data:
+      path: /prepare-data
+  knock: 
+    path: src/frontend/services/knock
+    prepare_data:
+      path: /prepare-data
+  claim: 
+    path: src/frontend/services/claim
+    prepare_data:
+      path: /prepare-data
+
+capture_screen_path:
+  date_time: 17-6-2026_14_57 # 17-6-2026_14_57

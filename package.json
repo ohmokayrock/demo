@@ -1,0 +1,34 @@
+{
+  "name": "paywright-automate",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test:headless": "HEADLESS=true playwright test",
+    "test:all:backend": "npx playwright test --project=backend",
+    "test:all:frontend:chrome": "npx playwright test --project=frontend-chrome"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^25.5.0",
+    "@types/pg": "^8.20.0",
+    "playwright": "^1.59.0",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "@cloudflare/playwright": "^1.2.0",
+    "dayjs": "^1.11.20",
+    "googleapis": "^178.1.1",
+    "js-yaml": "^4.1.1",
+    "pg": "^8.20.0",
+    "playwright-extra": "^4.3.6",
+    "playwright-extra-plugin-stealth": "^0.0.1",
+    "zod": "^4.3.6"
+  }
+}
