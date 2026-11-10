@@ -22,9 +22,7 @@ pipeline {
 
         stage('Install Chromium') {
             steps {
-                sh '''
-                    sudo npx playwright install --with-deps chromium
-                '''
+                sh 'npx playwright install chromium'
             }
         }
 
