@@ -107,6 +107,6 @@ pipeline {
 ![alt text](webhook1.png)
 เอา อันนี้ออก Enable SSL verification
 ![alt text](webhook2.png)
-ฝั่ง jenkins 
+ฝั่ง jenkins
 ![alt text](jenkin-set-trigger.png)
 ![alt text](jenkin-set-trigger-secret.png)
