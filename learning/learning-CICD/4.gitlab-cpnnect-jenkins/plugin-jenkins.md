@@ -28,21 +28,46 @@
 
 pipeline {
     agent any
+
     tools {
-        // ชื่อต้องตรงกับหน้า node ที่ตั้งไว้
         nodejs 'node-24'
     }
+
     environment {
         HEADLESS = 'true'
         PLAYWRIGHT_HTML_OPEN = 'never'
     }
+
     stages {
         stage('Install dependencies') {
             steps {
                 sh 'node --version'
                 sh 'npm --version'
                 sh 'npm ci'
-                sh 'npx playwright install --with-deps chromium'
+            }
+        }
+
+        stage('Install Chromium') {
+            steps {
+                sh 'npx playwright install chromium'
+            }
+        }
+
+        stage('Prepare configs') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'playwright-backend-config', variable: 'BACKEND_CONFIG'),
+                    file(credentialsId: 'playwright-frontend-config', variable: 'FRONTEND_CONFIG')
+                ]) {
+                    sh '''
+                        mkdir -p config
+                        cp "$BACKEND_CONFIG" config/config-backend.yaml
+                        cp "$FRONTEND_CONFIG" config/config-frontend.yaml
+
+                        test -s config/config-backend.yaml
+                        test -s config/config-frontend.yaml
+                    '''
+                }
             }
         }
 
@@ -58,12 +83,30 @@ pipeline {
             }
         }
     }
+
     post {
         always {
             archiveArtifacts(
                 artifacts: 'playwright-report/**,test-results/**',
                 allowEmptyArchive: true
             )
+
+            sh '''
+                rm -f config/config-backend.yaml
+                rm -f config/config-frontend.yaml
+            '''
         }
     }
 }
+
+- หากมีการแก้ DockerFile ให้รัน sudo docker compose up -d --build --force-recreate
+หลังจาก run เสร็จแล้วสามารถดู pipeline over view ด้วยครับ 
+![alt text](overview-pipeline.png)
+
+- Automatic set web hook git lab
+![alt text](webhook1.png)
+เอา อันนี้ออก Enable SSL verification
+![alt text](webhook2.png)
+ฝั่ง jenkins
+![alt text](jenkin-set-trigger.png)
+![alt text](jenkin-set-trigger-secret.png)
