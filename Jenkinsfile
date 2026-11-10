@@ -17,33 +17,30 @@ pipeline {
                 sh 'node --version'
                 sh 'npm --version'
                 sh 'npm ci'
-                sh 'npx playwright install chromium'
+            }
+        }
+
+        stage('Install Chromium') {
+            steps {
+                sh '''
+                    sudo npx playwright install --with-deps chromium
+                '''
             }
         }
 
         stage('Prepare configs') {
             steps {
                 withCredentials([
-                    file(
-                        credentialsId: 'playwright-backend-config',
-                        variable: 'BACKEND_CONFIG'
-                    ),
-                    file(
-                        credentialsId: 'playwright-frontend-config',
-                        variable: 'FRONTEND_CONFIG'
-                    )
+                    file(credentialsId: 'playwright-backend-config', variable: 'BACKEND_CONFIG'),
+                    file(credentialsId: 'playwright-frontend-config', variable: 'FRONTEND_CONFIG')
                 ]) {
                     sh '''
                         mkdir -p config
-
                         cp "$BACKEND_CONFIG" config/config-backend.yaml
                         cp "$FRONTEND_CONFIG" config/config-frontend.yaml
 
-                        echo "Checking config files..."
                         test -s config/config-backend.yaml
                         test -s config/config-frontend.yaml
-
-                        echo "Both config files are ready"
                     '''
                 }
             }
