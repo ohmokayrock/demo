@@ -1,13 +1,16 @@
+
 pipeline {
     agent any
+
     tools {
-        // ชื่อต้องตรงกับหน้า node ที่ตั้งไว้
         nodejs 'node-24'
     }
+
     environment {
         HEADLESS = 'true'
         PLAYWRIGHT_HTML_OPEN = 'never'
     }
+
     stages {
         stage('Install dependencies') {
             steps {
@@ -17,16 +20,46 @@ pipeline {
                 sh 'npx playwright install chromium'
             }
         }
-
         stage('Run backend tests') {
             steps {
-                sh 'npm run test:all:backend'
+                withCredentials([
+                    file(
+                        credentialsId: 'playwright-backend-config',
+                        variable: 'BACKEND_CONFIG'
+                    )
+                ]) {
+                    sh '''
+                        mkdir -p config
+                        cp "$BACKEND_CONFIG" config/config-backend.yaml
+                        npm run test:all:backend
+                    '''
+                }
+            }
+            post {
+                always {
+                    sh 'rm -f config/config-backend.yaml'
+                }
             }
         }
-
         stage('Run frontend tests') {
             steps {
-                sh 'npm run test:all:frontend:chrome'
+                withCredentials([
+                    file(
+                        credentialsId: 'playwright-frontend-config',
+                        variable: 'FRONTEND_CONFIG'
+                    )
+                ]) {
+                    sh '''
+                        mkdir -p config
+                        cp "$FRONTEND_CONFIG" config/config-frontend.yaml
+                        npm run test:all:frontend:chrome
+                    '''
+                }
+            }
+            post {
+                always {
+                    sh 'rm -f config/config-frontend.yaml'
+                }
             }
         }
     }
