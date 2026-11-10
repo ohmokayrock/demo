@@ -3,6 +3,7 @@
 /test-results/
 /playwright-report/
 /blob-report/
+/junit-report/
 /playwright/.cache/
 /playwright/.auth/
 /config/config-backend.yaml

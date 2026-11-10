@@ -1,0 +1,120 @@
+pipeline {
+    // Linux agent with Docker CLI and access to a local Docker daemon.
+    agent { label 'docker' }
+
+    // config run จำกัดเวลา time stamp ของ jenkins
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        timeout(time: 90, unit: 'MINUTES')
+        // เก็บประวัติการรัน แค่ 20 build ล่าสุดครับ และ เก็บ test result 10 ครั้งล่าสุด
+        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '10'))
+    }
+
+    parameters {
+        choice(
+            name: 'TEST_SUITE',
+            choices: ['all', 'backend', 'frontend-chrome'],
+            description: 'Playwright projects to run'
+        )
+    }
+
+    stages {
+        // Declarative Pipeline checks out SCM before this stage.
+        stage('Prepare') {
+            steps {
+                // Remove previous reports before any build work can fail.
+                dir('playwright-report') { deleteDir() }
+                dir('test-results') { deleteDir() }
+                dir('junit-report') { deleteDir() }
+                sh 'mkdir -p playwright-report test-results junit-report'
+                script { env.REPORTS_READY = 'true' }
+                sh 'docker version'
+                script {
+                    // Avoid image/container collisions between Jenkins jobs.
+                    def runKey = sh(
+                        script: 'printf "%s" "$BUILD_TAG" | sha256sum | cut -c1-24',
+                        returnStdout: true
+                    ).trim()
+                    env.TEST_IMAGE = "playwright-automate:${runKey}"
+                    env.TEST_CONTAINER = "playwright-${runKey}"
+                }
+            }
+        }
+
+        stage('Build test image') {
+            steps {
+                sh 'docker build --tag "$TEST_IMAGE" .'
+            }
+        }
+
+        stage('Run tests') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'playwright-backend-config', variable: 'BACKEND_CONFIG_FILE'),
+                    file(credentialsId: 'playwright-frontend-config', variable: 'FRONTEND_CONFIG_FILE')
+                ]) {
+                    sh '''
+                        set +x
+                        case "$TEST_SUITE" in
+                            all) set -- --project=backend --project=frontend-chrome ;;
+                            backend) set -- --project=backend ;;
+                            frontend-chrome) set -- --project=frontend-chrome ;;
+                            *) echo "Unsupported TEST_SUITE" >&2; exit 2 ;;
+                        esac
+
+                        docker run --rm --init --ipc=host \
+                            --name "$TEST_CONTAINER" \
+                            --user "$(id -u):$(id -g)" \
+                            --env CI=true \
+                            --env HEADLESS=true \
+                            --env PLAYWRIGHT_HTML_OPEN=never \
+                            --env PLAYWRIGHT_JUNIT_OUTPUT_FILE=/app/junit-report/results.xml \
+                            --mount "type=bind,source=$BACKEND_CONFIG_FILE,target=/app/config/config-backend.yaml,readonly" \
+                            --mount "type=bind,source=$FRONTEND_CONFIG_FILE,target=/app/config/config-frontend.yaml,readonly" \
+                            --mount "type=bind,source=$WORKSPACE/playwright-report,target=/app/playwright-report" \
+                            --mount "type=bind,source=$WORKSPACE/test-results,target=/app/test-results" \
+                            --mount "type=bind,source=$WORKSPACE/junit-report,target=/app/junit-report" \
+                            "$TEST_IMAGE" \
+                            node node_modules/@playwright/test/cli.js test "$@" --reporter=line,html,junit
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                // Also stop the container when the build is aborted or times out.
+                if (env.TEST_CONTAINER) {
+                    sh(returnStatus: true, script: 'docker rm --force "$TEST_CONTAINER" >/dev/null 2>&1')
+                }
+            }
+            script {
+                if (env.REPORTS_READY == 'true' && fileExists('junit-report/results.xml')) {
+                    junit testResults: 'junit-report/results.xml', allowEmptyResults: false
+                } else {
+                    echo 'No JUnit report was generated; check the failed stage in the console log.'
+                }
+            }
+        }
+        cleanup {
+            // Preserve diagnostic files even when tests fail.
+            script {
+                try {
+                    if (env.REPORTS_READY == 'true') {
+                        archiveArtifacts(
+                            artifacts: 'playwright-report/**,test-results/**,junit-report/**',
+                            allowEmptyArchive: true
+                        )
+                    }
+                } finally {
+                    if (env.TEST_IMAGE) {
+                        sh(returnStatus: true, script: 'docker image rm "$TEST_IMAGE" >/dev/null 2>&1')
+                    }
+                }
+            }
+        }
+    }
+}

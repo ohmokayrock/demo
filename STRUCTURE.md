@@ -31,6 +31,8 @@
 ├── .dockerignore                   # รายการไฟล์ที่ไม่ส่งเข้า Docker build
 ├── .gitignore                      # รายการไฟล์ที่ไม่เก็บใน Git
 ├── Dockerfile                      # สร้าง image สำหรับรัน test ทั้งสองฝั่ง
+├── Jenkinsfile                     # Pipeline สำหรับรัน test และเก็บผลใน Jenkins
+├── JENKINS.md                      # วิธีตั้งค่า Jenkins agent, job และ credentials
 ├── package.json                    # dependencies และคำสั่ง npm
 ├── package-lock.json               # เวอร์ชัน dependencies สำหรับ npm ci
 ├── playwright.config.ts            # โหลด config และสร้าง Playwright projects
