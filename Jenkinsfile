@@ -1,32 +1,31 @@
 pipeline {
-    agent any
-    tools {
-        // ชื่อต้องตรงกับหน้า node ที่ตั้งไว้
-        nodejs 'node-24'
+    agent {
+        docker {
+            // Match the Playwright version in package-lock.json.
+            image 'mcr.microsoft.com/playwright:v1.63.0-noble'
+            args '--init --ipc=host'
+        }
     }
     environment {
+        CI = 'true'
         HEADLESS = 'true'
         PLAYWRIGHT_HTML_OPEN = 'never'
     }
     stages {
         stage('Install dependencies') {
             steps {
+                dir('playwright-report') { deleteDir() }
+                dir('test-results') { deleteDir() }
                 sh 'node --version'
                 sh 'npm --version'
                 sh 'npm ci'
-                sh 'npx playwright install --with-deps chromium'
             }
         }
 
-        stage('Run backend tests') {
+        stage('Run backend and frontend tests') {
             steps {
-                sh 'npm run test:all:backend'
-            }
-        }
-
-        stage('Run frontend tests') {
-            steps {
-                sh 'npm run test:all:frontend:chrome'
+                // One invocation produces a combined HTML report.
+                sh 'npx playwright test --project=backend --project=frontend-chrome'
             }
         }
     }

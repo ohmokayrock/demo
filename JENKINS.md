@@ -1,79 +1,66 @@
-# รัน Playwright ผ่าน Jenkins
+﻿# รัน Playwright ผ่าน Jenkins
 
-ไฟล์ [Jenkinsfile](Jenkinsfile) ใช้ Dockerfile ของโปรเจกต์เพื่อรัน backend และ frontend tests
-ค่าเริ่มต้นรันทั้งสอง project แบบ headless และเลือกเฉพาะ project ได้ผ่าน `TEST_SUITE`
+[Jenkinsfile](Jenkinsfile) ใช้ image สำเร็จรูปของ Playwright ที่มี Node.js, browser และแพ็กเกจระบบพร้อมแล้ว
+ไม่ต้องใช้ NodeJS tool หรือติดตั้ง Chromium ใน Pipeline และไม่ได้ใช้ Dockerfile ของโปรเจกต์
 
-## เตรียม Jenkins
+## เตรียม Jenkins ครั้งแรก
 
-1. เตรียม Linux agent ที่มี label `docker`, Git, Docker CLI และสิทธิ์ใช้งาน Docker daemon
-2. Docker daemon ต้องใช้งาน Linux containers และเห็น workspace กับไฟล์ credentials ใน path เดียวกับ agent เพราะ pipeline ใช้ bind mount หาก agent อยู่ใน container ต้องจัด volume ให้ path เหล่านี้ตรงกันด้วย
-3. ติดตั้ง plugins สำหรับ Pipeline, Git, Credentials Binding และ JUnit โดย pipeline นี้เรียก Docker CLI โดยตรง จึงไม่ต้องใช้ Docker Pipeline plugin หรือ HTML Publisher plugin
-4. Agent ต้องเข้าถึง image registry และ npm registry ตอน build ส่วน test container ต้องเข้าถึง URL ของระบบที่ทดสอบ รวมถึงเครือข่ายภายในที่ระบบนั้นใช้
+- ติดตั้ง plugin **Docker Pipeline** พร้อม plugins สำหรับ Pipeline และ Git
+- Jenkins agent ต้องมี Docker CLI และสิทธิ์ติดต่อ Docker daemon ของ EC2
+- หาก Jenkins อยู่ใน container ต้องเชื่อม `/var/run/docker.sock` และเตรียมสิทธิ์ให้ผู้ใช้ Jenkins การมี Docker บน EC2 อย่างเดียวยังไม่พอ
+- Docker daemon ต้องเข้าถึง workspace ได้ หาก Jenkins อยู่ใน container ต้องให้ Docker Pipeline ตรวจพบ container และแชร์ workspace ผ่าน volumes ได้
+- Agent ต้องเข้าถึง Microsoft Container Registry และ npm registry ส่วน test container ต้องเข้าถึงระบบที่ทดสอบ
 
-## ตั้งค่า config ด้วย Credentials
+Jenkins เปิด Playwright container เพื่อรัน build และหยุดลบเมื่อจบ ใช้ Docker daemon ของ EC2 ตัวเดิม
+ไม่ต้องเปิด Docker engine ภายใน Jenkins และไม่ต้องเพิ่ม test container เป็น service ที่เปิดค้างใน Compose
 
-ใน Jenkins ไปที่ **Manage Jenkins → Credentials** หรือ Credentials ของ folder ที่เก็บ job
-เพิ่ม credentials ชนิด **Secret file** สองรายการ:
+## เวอร์ชัน
 
-| Credentials ID | ไฟล์ที่อัปโหลด |
-| --- | --- |
-| `playwright-backend-config` | `config-backend.yaml` ที่ตั้งค่าใช้งานจริงแล้ว |
-| `playwright-frontend-config` | `config-frontend.yaml` ที่ตั้งค่าใช้งานจริงแล้ว |
+ใช้ `mcr.microsoft.com/playwright:v1.63.0-noble` ให้ตรงกับ Playwright `1.63.0` ใน `package-lock.json`
+หากอัปเดต Playwright ต้องปรับ image tag ให้ตรงกัน image มี browser แต่ dependencies ของ repo ยังต้องติดตั้งด้วย `npm ci`
 
-ต้องมีทั้งสองไฟล์ แม้เลือกทดสอบเพียง project เดียว เพราะ `playwright.config.ts` โหลดทั้งคู่
-ตรวจสอบชื่อ services, URL, credentials และ path ของ test case ให้ตรงกับโค้ดปัจจุบัน
-ไฟล์ `*.example.yaml` ใช้เป็นแนวทางและต้องปรับก่อนนำไปใช้งาน
+## Config ของ test
 
-Pipeline mount ไฟล์จาก Credentials เข้า container แบบอ่านอย่างเดียว
-โดยไม่คัดลอกเข้า image หรือรวมไว้ใน artifacts หากใช้ Credentials ID อื่นให้แก้ใน `withCredentials` ของ Jenkinsfile
+ก่อนรัน test ต้องมีทั้งสองไฟล์ใน workspace:
 
-## สร้าง job
-
-1. สร้าง job ชนิด **Pipeline**
-2. ในส่วน Pipeline เลือก **Pipeline script from SCM**
-3. เลือก Git และตั้ง repository URL, branch และ credentials สำหรับ checkout ตาม repository
-4. ตั้ง **Script Path** เป็น `Jenkinsfile`
-5. กด **Build Now** สำหรับครั้งแรก เมื่อ Jenkins โหลด Jenkinsfile แล้ว จะมี **Build with Parameters** สำหรับเลือกรอบถัดไป
-
-ใช้ Multibranch Pipeline ได้เช่นกัน โดยให้ Jenkins ค้นหา Jenkinsfile ที่ root ของ repository
-หาก agent ใช้ label อื่น ให้แก้ `agent { label 'docker' }` ให้ตรงกับเครื่องที่เตรียมไว้
-
-## เลือกชุดทดสอบ
-
-| `TEST_SUITE` | Project ที่รัน |
-| --- | --- |
-| `all` | `backend` และ `frontend-chrome` |
-| `backend` | `backend` |
-| `frontend-chrome` | `frontend-chrome` |
-
-## ขั้นตอนและผลลัพธ์
-
-1. Jenkins checkout repository จาก SCM
-2. **Prepare** ตรวจ Docker และล้างรายงานเก่าใน workspace ของ job
-3. **Build test image** สร้าง Docker image จาก Dockerfile พร้อม dependencies และ Chromium
-4. **Run tests** อ่าน config จาก Credentials และเรียก Playwright ด้วย reporters แบบ line, HTML และ JUnit
-5. หลังรัน Jenkins อ่าน JUnit report และเก็บ artifacts แม้ test ล้มเหลว พร้อมลบ container และ tag ของ image ที่สร้างใน build นั้น
-
-Pipeline ตั้ง `CI=true` จึงห้าม `test.only` และ retry test ที่ล้มเหลวสูงสุด 2 ครั้งตาม Playwright config
-ใช้ worker เดียวตาม config ปัจจุบัน และจำกัดเวลารวม pipeline ไว้ที่ 90 นาที
-เมื่อ Playwright คืน exit code ที่ไม่ใช่ศูนย์ build จะล้มเหลว โดยไม่มีการกลบสถานะด้วย `|| true`
-
-| ผลลัพธ์ | ตำแหน่งใน Jenkins |
-| --- | --- |
-| สรุป test และประวัติผล | หน้า **Test Result** ของ build จาก `junit-report/results.xml` |
-| HTML report | Artifacts: `playwright-report/` |
-| Trace และ screenshot ที่ test สร้าง | Artifacts: `test-results/` |
-
-หากต้องการเปิด HTML report บนเครื่อง ให้ดาวน์โหลด artifacts ของ `playwright-report` ให้ครบโฟลเดอร์ แล้วรัน:
-
-```bash
-npx playwright show-report playwright-report
+```text
+config/config-backend.yaml
+config/config-frontend.yaml
 ```
 
-Pipeline เก็บประวัติสูงสุด 20 builds และเก็บ artifacts ของ 10 builds ล่าสุด
-หาก test หยุดก่อนสร้าง JUnit report ให้ตรวจสาเหตุใน console log ของ stage ที่ล้มเหลว
+ไฟล์เหล่านี้ไม่อยู่ใน Git ตาม `.gitignore` ปัจจุบัน การ checkout ใหม่อย่างเดียวจึงยังรัน test ไม่ได้
+Jenkinsfile แบบสั้นนี้ไม่ได้จัดหา config อัตโนมัติ ต้องเตรียมผ่าน Jenkins เช่น Secret file credentials
+หรือ Config File Provider ก่อนเรียก test GitLab credential ใช้ดึงโค้ด ไม่ใช่ config ของ test
+อย่า commit config ที่มีรหัสผ่านหรือ token เข้า repository
 
-## เอกสารอ้างอิง
+## ตั้ง job
 
-- [Jenkins Pipeline syntax](https://www.jenkins.io/doc/book/pipeline/syntax/)
-- [การใช้ Credentials ใน Jenkinsfile](https://www.jenkins.io/doc/book/pipeline/jenkinsfile/)
+1. เลือก **Pipeline script from SCM**
+2. ตั้ง GitLab URL, branch และ credentials สำหรับ checkout
+3. ตั้ง Script Path เป็น `Jenkinsfile`
+4. เมื่อเตรียม Docker และ config แล้ว กด **Build Now**
+
+Pipeline จะดึงโค้ด เปิด Playwright container ล้างรายงานเก่า ติดตั้ง dependencies ด้วย `npm ci`
+แล้วรัน backend กับ frontend ในคำสั่งเดียวเพื่อให้ได้ HTML report รวม
+ตั้ง `CI=true` จึงห้าม `test.only` และ retry ได้สูงสุด 2 ครั้งตาม Playwright config
+เมื่อมี test ล้มเหลว build จะล้มเหลวและยังพยายามเก็บรายงานผ่าน `post`
+
+## ดูผล
+
+- **Console Output**: ดูความคืบหน้าและ error
+- **Artifacts → playwright-report/**: ดาวน์โหลด HTML report ให้ครบโฟลเดอร์
+- **Artifacts → test-results/**: ดาวน์โหลด trace และ screenshot ที่ test สร้าง
+
+เปิดรายงานที่ดาวน์โหลดบนเครื่องด้วย:
+
+```bash
+npx playwright show-report path/to/playwright-report
+```
+
+Pipeline นี้ยังไม่ได้เผยแพร่ JUnit Test Results หรือเปิด HTML report ผ่านเว็บ Jenkins โดยตรง
+
+## อ้างอิง
+
+- [Playwright บน Jenkins](https://playwright.dev/docs/ci#jenkins)
+- [Playwright Docker image](https://playwright.dev/docs/docker)
+- [Jenkins Docker Pipeline และ workspace](https://www.jenkins.io/doc/book/pipeline/docker/)
