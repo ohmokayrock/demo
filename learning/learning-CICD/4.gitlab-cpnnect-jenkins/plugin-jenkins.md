@@ -110,3 +110,7 @@ pipeline {
 ฝั่ง jenkins 
 ![alt text](jenkin-set-trigger.png)
 ![alt text](jenkin-set-trigger-secret.png)
+
+
+ตัวอย่างการเก็บ test result 
+http://16.176.6.205:8080/job/hello-pipeline/21/artifact

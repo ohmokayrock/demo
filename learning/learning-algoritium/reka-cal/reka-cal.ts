@@ -45,9 +45,11 @@ function findSequence(data: typeForSequence) {
     }
     const difference = flag ? data.arrayList[1] - data.arrayList[0]
         : data.arrayList[1] / data.arrayList[0];
+
     const result = flag ?
         data.arrayList[0] + ((difference * data.seqNumber) + (difference * -1)) :
         data.arrayList[0] * (difference ** (data.seqNumber - 1));
+
     return result;
 }
 
