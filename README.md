@@ -35,6 +35,42 @@ npm run test:all:backend:chrome
 แต่ละ artifact มี `playwright-report/` และ `test-results/` ตามไฟล์ที่ test สร้าง
 หลังแตกไฟล์ เปิดรายงานด้วย `npx playwright show-report path/to/playwright-report`
 
+## GitLab CI/CD
+
+Pipeline อยู่ที่ [.gitlab-ci.yml](.gitlab-ci.yml) รันเมื่อ push เข้า default branch ของ repository
+หรือกด **Build → Pipelines → New pipeline** ใน GitLab
+ใช้ Linux runner ที่รองรับ Docker image เช่น Docker executor หรือ Kubernetes executor
+หากใช้ Shell executor ค่า `image` จะไม่จัดเตรียม Node.js และต้องเตรียม environment เอง
+
+ก่อนรัน ไปที่ **Settings → CI/CD → Variables** แล้วเพิ่มตัวแปรชนิด **File** สองรายการ:
+
+| Key | Value |
+| --- | --- |
+| `PLAYWRIGHT_BACKEND_CONFIG` | เนื้อหาทั้งไฟล์ `config/config-backend.yaml` |
+| `PLAYWRIGHT_FRONTEND_CONFIG` | เนื้อหาทั้งไฟล์ `config/config-frontend.yaml` |
+
+เลือก **Type: File** ไม่ใช่ Variable ปกติ เนื่องจาก pipeline ใช้ค่าตัวแปรเป็น path ของไฟล์ชั่วคราวที่ GitLab สร้าง
+หากเลือก **Protected** ตัวแปรจะใช้ได้เฉพาะ ref ที่ได้รับการป้องกันตามการตั้งค่า GitLab
+ทั้งสอง job ต้องใช้ YAML ทั้งสองไฟล์ และ runner ต้องเข้าถึง URL ใน config ได้
+หากระบบที่ทดสอบอยู่ในเครือข่ายภายใน ให้ใช้ runner หรือการเชื่อมต่อเครือข่ายที่เข้าถึงระบบนั้นได้
+
+Pipeline ใช้ Node.js 24, ติดตั้ง dependencies ด้วย `npm ci --prefer-offline` และ cache npm downloads
+จากนั้นรันสอง job ใน stage เดียวกัน แต่ละ job มีรายงานแยกกันและอีก job ไม่ถูกข้ามเพราะ test ชุดแรกไม่ผ่าน:
+
+```bash
+npm run test:all:frontend:chrome
+npm run test:all:backend:chrome
+```
+
+Frontend job ติดตั้ง Chromium และ system dependencies ใน job container ด้วย `--with-deps`
+ค่าเริ่มต้นของ image รันด้วย root เพื่อให้ติดตั้งแพ็กเกจระบบได้ หาก runner บังคับใช้ผู้ใช้ที่ไม่มีสิทธิ์นี้ต้องเตรียม dependencies ไว้ใน image ก่อน
+Backend project ทดสอบ API จึงไม่ต้องติดตั้ง browser
+GitLab ตั้ง `CI=true` ให้อัตโนมัติ ซึ่งเปิด retry และห้าม `test.only` ตาม Playwright config
+
+ดู log ได้จาก **Pipeline → เลือก job** และดาวน์โหลดรายงานผ่าน **Job artifacts**
+รายงาน `playwright-report/` กับ `test-results/` จะถูกอัปโหลดทั้งเมื่อ test ผ่านและไม่ผ่าน และตั้งอายุไว้ 14 วัน
+หลังดาวน์โหลดและแตกไฟล์ เปิด HTML report ด้วย `npx playwright show-report path/to/playwright-report`
+
 ## การติดตั้ง
 
 หลังจาก clone โปรเจกต์หรือย้ายไปรันบนเครื่องใหม่ ให้ติดตั้ง dependencies:
