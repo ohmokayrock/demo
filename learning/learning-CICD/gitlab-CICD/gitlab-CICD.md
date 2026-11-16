@@ -70,3 +70,27 @@ shutdown_timeout = 0
 
 
 ![alt text](run-gitlab.png)
+
+check git
+Test-Path "C:\Program Files\Git\cmd\git.exe"
+
+คำสั่งนี้มีจุดประสงค์เดียวคือ เพิ่ม Git เข้า Environment Variable PATH ของ Windows เพื่อให้ PowerShell และ GitLab Runner สามารถเรียกใช้คำสั่ง git ได้
+$gitPath = "C:\Program Files\Git\cmd"
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+
+if (($userPath -split ';') -notcontains $gitPath) {
+    [Environment]::SetEnvironmentVariable("Path", "$userPath;$gitPath", "User")
+}
+
+$env:Path += ";$gitPath"
+git --version
+
+3. Add Variable 
+![alt text](setting-variable.png)
+add-variable
+![alt text](add-variable-backend.png)
+![alt text](add-success.png)
+
+ทุกครั้งที่อยากจะรัน ต้องใช้ command นี้ในการเปิด 
+cd D:\Tools\gitlab-runner
+.\gitlab-runner.exe run
