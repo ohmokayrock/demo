@@ -4,6 +4,37 @@
 
 ดูวิธีตั้งค่า Jenkins, Credentials และรัน CI ได้ใน [JENKINS.md](JENKINS.md)
 
+## GitHub Actions
+
+Workflow อยู่ที่ [.github/workflows/githubAction.yaml](.github/workflows/githubAction.yaml)
+รันเมื่อ push เข้า `main` หรือ `master` และกดรันเองผ่าน **Actions → Playwright tests → Run workflow** ได้
+
+ก่อนรัน ไปที่ **Settings → Secrets and variables → Actions → New repository secret** แล้วเพิ่ม:
+
+| Secret | ค่า |
+| --- | --- |
+| `PLAYWRIGHT_BACKEND_CONFIG` | เนื้อหาทั้งไฟล์ `config/config-backend.yaml` |
+| `PLAYWRIGHT_FRONTEND_CONFIG` | เนื้อหาทั้งไฟล์ `config/config-frontend.yaml` |
+
+ใช้เนื้อหา YAML จริง ไม่ใช่ path ของไฟล์ ทั้งสอง job ต้องใช้ config ทั้งคู่ตาม Playwright config ปัจจุบัน
+GitHub-hosted runner ต้องเข้าถึง URL ที่ระบุใน config ได้ หากเป็นระบบภายในต้องเตรียมการเชื่อมต่อเครือข่ายหรือเปลี่ยนไปใช้ self-hosted runner
+
+Workflow ติดตั้ง Node.js 24 และ dependencies ด้วย `npm ci` และติดตั้ง Chromium พร้อม system dependencies สำหรับ frontend
+รันสอง job แยกกัน โดยไม่ยกเลิกอีก job เมื่อ test ชุดหนึ่งล้มเหลว:
+
+```bash
+npm run test:all:frontend:chrome
+npm run test:all:backend:chrome
+```
+
+`test:all:backend:chrome` เป็น alias ของ backend project เดิม ซึ่งทดสอบ API และไม่ได้เปิด browser
+คำสั่ง `test:all:backend` เดิมยังใช้ได้
+
+ดู log ได้ในหน้า Actions ของแต่ละ run และดาวน์โหลดรายงานจาก **Artifacts**:
+`playwright-results-frontend` และ `playwright-results-backend` เก็บไว้ 14 วัน
+แต่ละ artifact มี `playwright-report/` และ `test-results/` ตามไฟล์ที่ test สร้าง
+หลังแตกไฟล์ เปิดรายงานด้วย `npx playwright show-report path/to/playwright-report`
+
 ## การติดตั้ง
 
 หลังจาก clone โปรเจกต์หรือย้ายไปรันบนเครื่องใหม่ ให้ติดตั้ง dependencies:

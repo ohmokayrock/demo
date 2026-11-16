@@ -6,6 +6,7 @@
   "scripts": {
     "test:headless": "HEADLESS=true playwright test",
     "test:all:backend": "npx playwright test --project=backend",
+    "test:all:backend:chrome": "npx playwright test --project=backend",
     "test:all:frontend:chrome": "npx playwright test --project=frontend-chrome"
   },
   "keywords": [],
