@@ -13,7 +13,7 @@ on:
 
 permissions:
   contents: read
-  
+
 env:
   CI: 'true'
   HEADLESS: 'true'
@@ -93,7 +93,7 @@ jobs:
 
 2. set file credential
 ![alt text](set-variable.png)
-
+ 
 ![alt text](set-page.png)
 
 ![alt text](set-finish.png)
