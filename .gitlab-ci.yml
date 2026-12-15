@@ -1,0 +1,61 @@
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - when: never
+
+stages:
+  - test
+
+default:
+  tags:
+    - windows-playwright
+
+variables:
+  HEADLESS: 'true'
+  PLAYWRIGHT_HTML_OPEN: 'never'
+  TZ: Asia/Bangkok
+
+.playwright-test:
+  stage: test
+  timeout: 1 hour
+
+  before_script:
+    - |
+      if (-not $env:PLAYWRIGHT_BACKEND_CONFIG -or
+          -not $env:PLAYWRIGHT_FRONTEND_CONFIG -or
+          -not (Test-Path $env:PLAYWRIGHT_BACKEND_CONFIG) -or
+          -not (Test-Path $env:PLAYWRIGHT_FRONTEND_CONFIG)) {
+        throw "Missing Playwright configuration files"
+      }
+
+      New-Item -ItemType Directory -Force -Path config | Out-Null
+
+      Copy-Item $env:PLAYWRIGHT_BACKEND_CONFIG config/config-backend.yaml
+      Copy-Item $env:PLAYWRIGHT_FRONTEND_CONFIG config/config-frontend.yaml
+
+    - npm ci
+
+  after_script:
+    - |
+      Remove-Item config/config-backend.yaml, config/config-frontend.yaml -Force -ErrorAction SilentlyContinue
+
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - playwright-report/
+      - test-results/
+
+frontend-tests:
+  extends: .playwright-test
+  script:
+    - npx playwright install chromium
+    - npm run test:all:frontend:chrome
+
+backend-tests:
+  extends: .playwright-test
+  script:
+    - npm run test:all:backend:chrome

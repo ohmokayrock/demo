@@ -1,31 +1,11 @@
-# Dependencies
-node_modules/
 
-# Playwright Reports
-playwright-report/
-test-results/
-blob-report/
-
-# Environment Variables
-.env
-.env.*
-!.env.example
-
-# Credentials and Keys
-*.pem
-*.key
-*.p12
-*.pfx
-*.secret
-
-# Logs
-*.log
-npm-debug.log*
-
-# OS
-.DS_Store
-Thumbs.db
-
-# config
-config-backend.yaml
-config-frontend.yaml
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/junit-report/
+/playwright/.cache/
+/playwright/.auth/
+/config/config-backend.yaml
+/config/config-frontend.yaml
+/node_modules/
